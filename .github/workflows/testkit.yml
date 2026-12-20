@@ -30,10 +30,10 @@ jobs:
             base_image: ruby:4.0-slim
             force_mri: ''
           - flavor: jruby
-            base_image: jruby:10.1.2.0-jdk21
+            base_image: jruby:10.1.3.1-jdk21
             force_mri: ''
           - flavor: mri-on-jruby
-            base_image: jruby:10.1.2.0-jdk21
+            base_image: jruby:10.1.3.1-jdk21
             force_mri: '1'
 
     env:
@@ -58,11 +58,11 @@ jobs:
       TEST_BACKEND_TIMEOUT: '120'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.14'
 
       - name: Clone pinned testkit
         run: |
@@ -177,7 +177,7 @@ jobs:
 
       - name: Upload run log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: testkit-run-log-${{ matrix.flavor }}
           path: ${{ steps.postprocess.outputs.log }}
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload testkit artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: testkit-artifacts-${{ matrix.flavor }}
           path: ${{ env.TESTKIT_PATH }}/artifacts/

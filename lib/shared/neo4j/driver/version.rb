@@ -2,6 +2,6 @@
 
 module Neo4j
   module Driver
-    VERSION = '6.3.0'
+    VERSION = '6.5.0'
   end
 end

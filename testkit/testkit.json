@@ -1,7 +1,7 @@
 {
   "testkit": {
-    "_comment": "Pinned testkit revision this driver is tested against (upstream branch 6.x). Latest 6.x as of 2026-10-26; supersedes 14ebed82 (which added ruby PR #725). Bump to a newer 6.x SHA as needed.",
+    "_comment": "Pinned testkit revision this driver is tested against (upstream branch 6.x). Latest 6.x as of 2026-12-20 (adds Bolt 6.2 / Feature:Bolt:6.2); supersedes d9cd7769. Bump to a newer 6.x SHA as needed.",
     "uri": "https://github.com/neo4j-drivers/testkit.git",
-    "ref": "d9cd7769db79cae0725ae03a0551abbc331fbc07"
+    "ref": "0fc1f2189269e6ecd97ab80e1aa6f0ea854be8e4"
   }
 }
