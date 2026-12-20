@@ -63,8 +63,9 @@ module Neo4j
 
           def from_bytes(element_type, data)
             _, view, width = JAVA_TYPES.fetch(element_type) { unknown_type!(element_type) }
-            Types::VectorContract.check_data_width(element_type, data.bytesize, width)
-            elements_array = typed_array(element_type, data.bytesize / width)
+            size = data.bytesize
+            Types::VectorContract.check_data_width(element_type, size, width)
+            elements_array = typed_array(element_type, size / width)
             Java::JavaNio::ByteBuffer.wrap(data.b.to_java_bytes).public_send(view).get(elements_array)
             Java::OrgNeo4jDriver::Values.vector(elements_array).as_vector
           end

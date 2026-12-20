@@ -74,11 +74,10 @@ module Neo4j
         # first compare) so a frozen vector stays hashable and `==`/`hash` can't
         # drift from a later-mutated `data`.
         def compute_canonical_data
-          canon = CANONICAL_NAN[element_type]
-          nans = canon && nan_indexes
-          return data unless nans&.any?
+          return data unless (canon = CANONICAL_NAN[element_type]) && (nans = nan_indexes).any?
 
-          data.dup.tap { |bytes| nans.each { |i| bytes[i * canon.bytesize, canon.bytesize] = canon } }
+          width = canon.bytesize
+          data.dup.tap { |bytes| nans.each { |index| bytes[index * width, width] = canon } }
         end
 
         def nan_indexes
