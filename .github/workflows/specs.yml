@@ -30,11 +30,11 @@ jobs:
         ruby:
           - "3.4"
           - "4.0"
-          - "jruby-10.1.2.0"
+          - "jruby-10.1.3.1"
         neo4j:
           - "4.4.48"
-          - "5.26.32"
-          - "2026.09.0"
+          - "5.26.35"
+          - "2026.11.0"
         # Default value so the `include` below adds a new row rather
         # than merging into existing combinations (GH Actions semantics).
         force_mri: [false]
@@ -42,8 +42,8 @@ jobs:
           # MRI flavor on JRuby — exercises the cross-flavor path via
           # NEO4J_DRIVER_FORCE_MRI=1 (the Gemfile's `gemspec name:` flip).
           # Single Neo4j version to keep CI minutes reasonable.
-          - ruby: "jruby-10.1.2.0"
-            neo4j: "2026.09.0"
+          - ruby: "jruby-10.1.3.1"
+            neo4j: "2026.11.0"
             force_mri: true
 
     services:
@@ -90,7 +90,7 @@ jobs:
       # correct everywhere — matches testkit/build.py for the same
       # reason. Cf. PR #303 commit 670dec3 fix in testkit/build.py.
       BUNDLE_JOBS: '1'
-      # jar-dependencies 0.6.1 (bundled with JRuby 10.1.2.0) regressed: its
+      # jar-dependencies 0.6.x (0.6.2 is bundled with JRuby 10.1.3.1) regressed: its
       # jars/installer.rb uses FileUtils (lines 117/223) but only requires
       # 'jar_dependencies' and 'jars/maven_exec' — it relied on a transitive
       # `require 'fileutils'` (via jars/classpath.rb) that the 0.6.x load order
@@ -112,7 +112,7 @@ jobs:
     steps:
       # persist-credentials: false — bundler-cache runs Bundler after checkout;
       # the test run needs no persisted GITHUB_TOKEN.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -120,7 +120,7 @@ jobs:
       # makes jruby.jar (class file 65) fail to launch with
       # UnsupportedClassVersionError. Pin Java 21 for the jruby legs — no-op for
       # the MRI legs, which don't touch the JVM.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         if: ${{ startsWith(matrix.ruby, 'jruby') }}
         with:
           distribution: temurin
@@ -149,7 +149,7 @@ jobs:
       # matches how coverage:enforce unions the per-leg resultsets.
       - name: Upload coverage to Codecov
         if: ${{ always() && env.COVERAGE == '1' }}
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage/*/coverage.xml
@@ -161,7 +161,7 @@ jobs:
       # always() so a flaky (continue-on-error) leg still contributes what it ran.
       - name: Upload coverage
         if: ${{ always() && env.COVERAGE == '1' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.ruby }}-${{ matrix.neo4j }}
           path: coverage/*/.resultset.json
@@ -184,7 +184,7 @@ jobs:
     steps:
       # persist-credentials: false — the base fetch below is an unauthenticated
       # fetch of this public repo; no persisted GITHUB_TOKEN is needed.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -198,7 +198,7 @@ jobs:
         run: git fetch --no-tags --depth=1 origin ${{ github.base_ref }}
 
       - name: Download coverage artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: coverage

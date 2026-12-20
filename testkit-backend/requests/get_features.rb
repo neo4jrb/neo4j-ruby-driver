@@ -48,8 +48,17 @@ module TestkitBackend
         # speaks PackStream V2 (the UUID type). JRuby gets it from the bundled
         # Java driver.
         'Feature:Bolt:6.1' => 'jar',
+        # Bolt 6.2 (W3C trace-context propagation; Java driver 6.5.0). Not
+        # advertised: MRI has no 6.2 handler and proposes 6.1 at most, and the
+        # Ruby API has no tracing surface on either flavour yet.
+        'Feature:Bolt:6.2' => 'a',
         'Feature:Bolt:HandshakeManifestV1' => 'jar',
         'Feature:Bolt:Patch:UTC' => 'jar',
+
+        # --- HTTP ------------------------------------------------------------
+        # Query API over HTTP: a preview module in the Java driver
+        # (neo4j-java-driver-query-api, not bundled); MRI is Bolt-only.
+        'Feature:HTTP:QueryAPI:2.0' => 'a',
 
         # --- TLS -------------------------------------------------------------
         # Bolt::TlsConfig pins the client to a min of TLS 1.2 — so
@@ -94,6 +103,7 @@ module TestkitBackend
         'Feature:API:Driver.SupportsSessionAuth' => 'jar',
         'Feature:API:Driver:MaxConnectionLifetime' => 'jar',
         'Feature:API:Liveness.Check' => 'jar',
+        'Feature:API:PropertyEncryption' => 'a', # Java preview API; no Ruby surface on either flavour
         'Feature:API:Result.List' => 'jar',
         'Feature:API:Result.Peek' => 'jar',
         'Feature:API:Result.Single' => 'jar',
@@ -119,6 +129,7 @@ module TestkitBackend
         # --- Optimizations ---------------------------------------------------
         'Optimization:AuthPipelining' => 'jar',
         'Optimization:ConnectionReuse' => '', # disabled in Java too
+        'Optimization:DeadConnectionDetection' => '', # not advertised by Java either
         'Optimization:EagerTransactionBegin' => 'jar',
         'Optimization:ExecuteQueryPipelining' => 'jar',
         'Optimization:HomeDatabaseCache' => 'jar',

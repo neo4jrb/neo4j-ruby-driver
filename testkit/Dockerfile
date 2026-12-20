@@ -9,7 +9,7 @@
 # integration.py / stress.py.
 #
 # Switch runtime via BASE_IMAGE. Defaults to MRI; pass
-#   --build-arg BASE_IMAGE=jruby:10.1.0.0-jdk21
+#   --build-arg BASE_IMAGE=jruby:10.1.3.1-jdk21
 # (or via TESTKIT_DRIVER_BUILD_ARG_BASE_IMAGE under testkit) for JRuby.
 ARG BASE_IMAGE=ruby:3.4-slim
 FROM ${BASE_IMAGE}
