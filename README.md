@@ -20,7 +20,7 @@ version it targets (e.g. `6.2.x`).
 
 - **Bolt 3.0 – 6.1** with handshake-manifest version negotiation
 - **Complete type system**: Node, Relationship, Path, temporal types, spatial
-  Point, Duration, UUID, and a forward-compatible `UnsupportedType`
+  Point, Duration, UUID, Vector, and a forward-compatible `UnsupportedType`
 - **Transactions**: auto-commit, explicit (default-rollback), and managed
   read/write with automatic retry
 - **Sessions & causal consistency** via bookmarks
@@ -134,6 +134,28 @@ map/property keys. Cypher functions that *return* strings (`labels()`, `keys()`,
 `type()`) return **strings**, because their result is an ordinary value on the
 wire, indistinguishable from data you returned yourself. Read the accessor for
 symbols, or convert the function result with `.map(&:to_sym)`.
+
+### Vectors
+
+Neo4j's `VECTOR` type (Bolt 6.0+, e.g. embeddings) follows the Java driver:
+`Neo4j::Driver::Types::Vector` is the common supertype, and a vector is one of
+its six subtypes, named for the element type — `Int8Vector`, `Int16Vector`,
+`Int32Vector`, `Int64Vector`, `Float32Vector` or `Float64Vector`:
+
+```ruby
+embedding = Neo4j::Driver::Types::Float32Vector.new([0.12, -0.5, 0.33])
+session.run('CREATE (:Doc {embedding: $embedding})', embedding:)
+
+vector = session.run('MATCH (d:Doc) RETURN d.embedding AS e').single[:e]
+vector.class    # => Neo4j::Driver::Types::Float32Vector
+vector.length   # => 3
+vector.to_array # => the elements as Floats (Integers for Int*Vector)
+vector == embedding # => true
+```
+
+An integer element outside the element type raises `RangeError` rather than
+wrapping. Sending a vector over a connection that negotiated a Bolt version
+older than 6.0 raises an `UnsupportedFeatureException` (a `ClientException`).
 
 ## Architecture
 

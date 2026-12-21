@@ -10,6 +10,9 @@ module Neo4j
         # changed at that version, instead of carrying a swarm of
         # `version >= V5_X` checks inside one big class.
         class Base
+          # No vector element types before Bolt 6.0; see #pack_vector.
+          VECTOR_TYPES = {}.freeze
+
           attr_reader :version, :connection
 
           def initialize(connection, version)
@@ -68,6 +71,21 @@ module Neo4j
 
           def unpack_uuid(unpacker)
             unpacker.raise_unknown_marker(PackStream::Markers::UUID)
+          end
+
+          # Bolt 6.0 VECTOR. A protocol that can carry one lists the element-type
+          # markers in VECTOR_TYPES (Protocol::V6 and later); every earlier
+          # version has none and rejects a vector with the Java driver's
+          # UnsupportedFeatureException, so both flavours raise alike.
+          def pack_vector(packer, value)
+            protocol = self.class
+            marker = protocol::VECTOR_TYPES.key(value.class)
+            unless marker
+              raise Exceptions::UnsupportedFeatureException,
+                    'Vector type is not supported by this Bolt protocol version'
+            end
+
+            packer.pack_vector_value(protocol::VECTOR_SIGNATURE, marker, value.data)
           end
 
           # --- Message builders -------------------------------------------
