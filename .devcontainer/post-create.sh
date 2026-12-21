@@ -5,14 +5,14 @@
 
 set -euo pipefail
 
-JRUBY_VERSION=10.1.2.0
+JRUBY_VERSION=10.1.3.1
 JRUBY_HOME=/opt/jruby
 JRUBY_TARBALL=jruby-dist-$JRUBY_VERSION-bin.tar.gz
 JRUBY_URL=https://repo1.maven.org/maven2/org/jruby/jruby-dist/$JRUBY_VERSION/$JRUBY_TARBALL
 # SHA-256 from Maven Central:
 #   $JRUBY_URL.sha256
 # Update both this constant and JRUBY_VERSION together.
-JRUBY_SHA256=6dcb361bc1df554803fdd0243dc7c7a42723ac88a4b6f66830026afe82db28a8
+JRUBY_SHA256=4da206f15b041475e50ba738b8ee1b15ea3808c4944a4bfe905f991ee88f1b02
 
 # ---------------------------------------------------------------- JRuby
 # Reinstall when the pinned version doesn't match what's already in
@@ -59,7 +59,7 @@ git -C "$TESTKIT_PATH" checkout --quiet --detach FETCH_HEAD
 pip install --quiet -Ur "$TESTKIT_PATH/requirements.txt"
 
 # --------------------------------------------------------- bundle install
-# Run for the active Ruby (MRI 3.4.9 by default). Switching to JRuby is
+# Run for the active Ruby (MRI 3.4.13 by default). Switching to JRuby is
 # documented in .devcontainer/README.md.
 echo ">>> bundle install (MRI)"
 bundle config set --local force_ruby_platform false  # don't force on JRuby host

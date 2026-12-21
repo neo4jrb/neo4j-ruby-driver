@@ -7,10 +7,10 @@ Code's Dev Containers extension or JetBrains Gateway locally.
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Ruby (MRI) | 3.4.9 | matches the CI matrix |
-| JRuby | 10.1.2.0 | at `$JRUBY_HOME=/opt/jruby`; tarball SHA-256 verified |
+| Ruby (MRI) | 3.4.13 | matches the CI matrix |
+| JRuby | 10.1.3.1 | at `$JRUBY_HOME=/opt/jruby`; tarball SHA-256 verified |
 | Java | OpenJDK 21 (Temurin) | required by JRuby |
-| Python | 3.11 | for testkit's Python orchestration |
+| Python | 3.14 | for testkit's Python orchestration |
 | Node | 22 | for `npm install -g @anthropic-ai/claude-code` |
 | Docker | engine 27 (docker-in-docker) | so testkit can launch a Neo4j container |
 | `gh` | 2.60.0 | for PR work |

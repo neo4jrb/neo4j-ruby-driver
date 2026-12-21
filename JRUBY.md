@@ -551,8 +551,8 @@ nothing to fork. CI runs it on both runtimes.
 
 ```
 {mri-3.4, mri-4.0, jruby-10.1} × {neo4j-4.4.48-enterprise,
-                                  neo4j-5.26.25-enterprise,
-                                  neo4j-2026.04.0-enterprise}
+                                  neo4j-5.26.35-enterprise,
+                                  neo4j-2026.11.0-enterprise}
 ```
 
 testkit and testkit-stub run once per runtime (single Neo4j version
