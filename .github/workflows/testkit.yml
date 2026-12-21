@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     # All flavors are gated: the require-green postprocess step must pass
     # for every flavor for the PR to merge.
-    # The full testkit config matrix (3 single instances + 7 3-node
+    # The full testkit config matrix (1 single instance + 8 3-node
     # clusters) spends most of its wall-clock on per-config Neo4j
     # startup. Cap generously so a hung job can't burn the full
     # default 6-hour ceiling, but allow the cluster boots to finish.
@@ -30,10 +30,10 @@ jobs:
             base_image: ruby:4.0-slim
             force_mri: ''
           - flavor: jruby
-            base_image: jruby:10.1.2.0-jdk21
+            base_image: jruby:10.1.3.1-jdk21
             force_mri: ''
           - flavor: mri-on-jruby
-            base_image: jruby:10.1.2.0-jdk21
+            base_image: jruby:10.1.3.1-jdk21
             force_mri: '1'
 
     env:
@@ -58,11 +58,11 @@ jobs:
       TEST_BACKEND_TIMEOUT: '120'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.14'
 
       - name: Clone pinned testkit
         run: |
@@ -79,8 +79,8 @@ jobs:
         run: pip install -Ur "$TESTKIT_PATH/requirements.txt" teamcity-messages
 
       # Run every config that actually boots in CI: 4.4 enterprise
-      # single instance + 5.1/5.5/5.7/5.9/5.13/5.23/5.26 enterprise
-      # 3-node clusters.
+      # single instance + 5.1/5.5/5.7/5.9/5.13/5.23/5.26/2025.10 enterprise
+      # 3-node clusters (2025.10 is the Bolt 6.0 server).
       #
       # 4.2 and 4.3 are deliberately excluded. Neo4j 4.2/4.3 enterprise
       # never opens bolt 7687 within testkit's wait_for_port window on
@@ -133,6 +133,7 @@ jobs:
                 5.13-enterprise-cluster-neo4j \
                 5.23-enterprise-cluster-neo4j \
                 5.26-enterprise-cluster-neo4j \
+                2025.10-enterprise-cluster-neo4j \
               2>&1 | tee "$RUNNER_TEMP/run.log"
             st=("${PIPESTATUS[@]}")
             rc=${st[0]}
@@ -177,7 +178,7 @@ jobs:
 
       - name: Upload run log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: testkit-run-log-${{ matrix.flavor }}
           path: ${{ steps.postprocess.outputs.log }}
@@ -185,7 +186,7 @@ jobs:
 
       - name: Upload testkit artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: testkit-artifacts-${{ matrix.flavor }}
           path: ${{ env.TESTKIT_PATH }}/artifacts/

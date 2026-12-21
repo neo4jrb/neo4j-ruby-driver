@@ -363,3 +363,25 @@ payload are **equal** (and `+0.0`/`-0.0` distinct). JRuby gets this free from th
 native `equals`; MRI matches it by comparing NaN-canonicalised bytes in `==`/`hash`
 while `data` keeps the exact payload for the wire. This is why `==` is not byte
 equality even though storage is byte-based on MRI.
+
+## 2026-12-20 — Track Java driver 6.5.0; Bolt 6.2 present but not advertised
+
+The gem version follows the neo4j-java-driver it targets, so the jar pins and
+`version.rb` move to 6.5.0 together (6.4.0 and 6.5.0 are taken in one step).
+
+Java 6.5.0 adds Bolt 6.2, which brings W3C Trace Context propagation.
+The Ruby API has no tracing surface, so the feature is listed in
+`get_features.rb` but advertised on neither flavour:
+
+- **JRuby** inherits the protocol from the bundled jar and will negotiate 6.2
+  with a server that offers it (Neo4j 2026.12+). The driver is built without
+  an observation provider, so tracing itself stays off.
+- **MRI** has no 6.2 handler and keeps proposing 6.1 as its highest version.
+
+The other testkit features that had no entry are listed the same way,
+unadvertised: `Feature:HTTP:QueryAPI:2.0`, `Feature:API:PropertyEncryption`
+and `Optimization:DeadConnectionDetection`.
+
+SimpleCov moves from 0.22 to 1.3. The 0.22 pin existed because 1.x failed to
+load on JRuby; 1.3.2 runs there, so the pin and the matching
+simplecov-cobertura 3.x hold are dropped.

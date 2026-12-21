@@ -35,20 +35,18 @@ group :development, :test do
   gem 'rspec-its', '~> 2.0'
   # Pinned to patch level: with a .rubocop_todo.yml baseline, a minor bump can
   # add cops and turn CI red, so bump deliberately and re-run --auto-gen-config.
-  gem 'rubocop', '~> 1.91.0', require: false
+  gem 'rubocop', '~> 1.93.0', require: false
   gem 'rubocop-performance', '~> 1.27.0', require: false
   # Coverage + code smells, patch-pinned like rubocop above: a minor bump can
   # add reek detectors (past the .reek.yml baseline) and turn CI red, so bump
   # deliberately.
-  gem 'reek', '~> 6.5.0', require: false
-  # Pinned to 0.22: SimpleCov 1.x's static_coverage_extractor hard-requires
-  # prism, whose FFI backend has no native lib on JRuby (LoadError). 0.22 uses
-  # the Coverage stdlib on both flavours (branch coverage on MRI, line on JRuby).
-  gem 'simplecov', '~> 0.22.0', require: false
+  gem 'reek', '~> 6.6.0', require: false
+  # Patch-pinned like the linters above. 1.x runs on both flavours (branch
+  # coverage on MRI, line on JRuby): its prism-based static extractor no longer
+  # breaks JRuby, which is what held this at 0.22.
+  gem 'simplecov', '~> 1.3.0', require: false
   # Cobertura XML from the SimpleCov resultset, for the Codecov PR display
   # (per-flavour flags). Pure Ruby, so it runs on JRuby too. Display only —
-  # `rake coverage:enforce` stays the authoritative changed-line gate. Held at
-  # 3.x: 4.0 requires simplecov ~> 1.0, but simplecov is pinned to 0.22 (see
-  # above — 1.x breaks on JRuby).
-  gem 'simplecov-cobertura', '~> 3.0', require: false
+  # `rake coverage:enforce` stays the authoritative changed-line gate.
+  gem 'simplecov-cobertura', '~> 4.0', require: false
 end
