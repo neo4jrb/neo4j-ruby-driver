@@ -325,6 +325,45 @@ vendored jar (not `~/.m2`). The prior published gems (`beta.3` and earlier)
 instead threw `UnsatisfiableDependencyError: ruby-maven` on the same install,
 because their post-install hook still resolved via Maven.
 
+## 2026-11-12 — Neo4j vectors are `Types::Vector`, holding the wire bytes
+
+Bolt 6.0's `VECTOR` (`0x56`: an element-type marker plus the big-endian element
+bytes) maps to one flavor-agnostic value type, `Neo4j::Driver::Types::Vector`
+(`element_type` ∈ `:int8 … :float64`, `length`, `to_a`, value equality) — shared
+like `Point`/`Duration` rather than aliased to the Java types like `UUID`,
+because Java splits it into six sealed interfaces with no common constructor.
+MRI packs/hydrates it in `Protocol::V6` (earlier protocols raise
+`UnsupportedFeatureException`, as Java does); JRuby converts at the
+`NeoConverter`/`RubyConverter` boundary.
+
+It stores the elements as their **big-endian wire bytes** (`data`), decoding in
+`to_a`, not as an Array of Ruby numbers: a float32 → Ruby `Float` → float32 trip
+quiets a signalling NaN's payload, so only the bytes round-trip bit-exactly
+(testkit's stub `test_vector` checks NaN payloads), and an embedding stays one
+String instead of thousands of `Float`s. For the same reason JRuby copies
+elements through a `ByteBuffer` view, never through Ruby numbers. `new` rejects
+integers outside the element type rather than letting `String#pack` wrap them.
+
+## 2026-11-18 — Vector: JRuby stores the native Java Vector; `==` is Java value-equality
+
+Refines the entry above. `Types::Vector` is now **per-flavor** (the first type to
+split this way for performance): MRI keeps the pure-Ruby wire-byte class, while
+JRuby **aliases** it to the native `org.neo4j.driver.types.Vector` (like `UUID`),
+with `Ext::Vector` prepended onto the six `Internal*Vector` impls — so hydration
+is zero-copy, `to_a` materialises `Float`s only on demand, and `==`/`hash`
+delegate to the Java `equals`/`hashCode`. The `ByteBuffer` conversion moves into
+on-demand `data`/`from_bytes` (the testkit backend and the wire still want bytes),
+off the hydration hot path. Vector alone earns this (an unbounded payload); small
+types like `Point` stay shared. A shared `Types::VectorContract` holds what both
+flavors must keep identical — element validation, error messages, `to_s`.
+
+Equality follows the Java driver (the API reference), not raw bytes: its
+`Vector#equals` compares `float/doubleToIntBits`, so vectors differing only in NaN
+payload are **equal** (and `+0.0`/`-0.0` distinct). JRuby gets this free from the
+native `equals`; MRI matches it by comparing NaN-canonicalised bytes in `==`/`hash`
+while `data` keeps the exact payload for the wire. This is why `==` is not byte
+equality even though storage is byte-based on MRI.
+
 ## 2026-12-20 — Track Java driver 6.5.0; Bolt 6.2 present but not advertised
 
 The gem version follows the neo4j-java-driver it targets, so the jar pins and
