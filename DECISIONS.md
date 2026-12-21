@@ -346,3 +346,41 @@ and `Optimization:DeadConnectionDetection`.
 SimpleCov moves from 0.22 to 1.3. The 0.22 pin existed because 1.x failed to
 load on JRuby; 1.3.2 runs there, so the pin and the matching
 simplecov-cobertura 3.x hold are dropped.
+
+## 2026-12-21 — Vectors: the Java driver's `Vector` types are the contract
+
+Bolt 6.0's `VECTOR` is exposed as the Java driver models it: a supertype
+`Types::Vector` and six subtypes, `Types::Int8Vector` … `Types::Float64Vector`,
+with `length`, `to_array`, value equality and the Cypher-literal `to_s`.
+
+- **JRuby** aliases them to the Java driver's own types, like `Node` and `UUID`:
+  `Types::Vector` is the public `org.neo4j.driver.types.Vector` interface and
+  the six subtypes are the concrete `Internal*Vector` classes. Construction
+  (`Types::Float32Vector.new([0.1, 0.2])`), `length`, `to_array`, `==`, `hash`
+  and `to_s` are the native Java behaviour with no adapter, and a vector read
+  from the server is not converted.
+- **MRI** mirrors that behaviour in pure-Ruby classes of the same names, held
+  to it by one shared spec. That includes how JRuby converts a Ruby Array into
+  the Java primitive array (`nil` reads as zero, a `Float` in an integer vector
+  is truncated, an out-of-range integer raises `RangeError`, a non-number
+  raises `TypeError`), Java's `floatToIntBits` equality (NaN payloads are one
+  value, `+0.0` and `-0.0` are distinct) and `Float`/`Double#toString`
+  rendering (`0.1`, `1.0E10`).
+
+This follows the Java reference instead of a Ruby-designed
+`Types::Vector.new(:float32, …)` class, which was considered first. A shared
+Ruby class needs a conversion at the JRuby boundary; adapting the Java objects
+to a Ruby-designed surface needed more JRuby code than every other type put
+together. Taking the Java types as the contract leaves JRuby with the aliases
+and one small extension.
+
+That extension is `data` / `from_bytes`, the elements as their big-endian wire
+bytes, on both flavours. Ruby has no float32, so a `Float32Vector` element read
+as a Ruby `Float` and written back quiets a signalling NaN; only the bytes
+round-trip bit-exactly, which testkit's stub `test_vector` checks. MRI stores
+the bytes; JRuby copies through a `ByteBuffer` view on demand. There is no
+`element_type` reader: Java's returns a `java.lang.Class`, and in Ruby the
+vector's class already says it.
+
+MRI packs and hydrates vectors in `Protocol::V6`; earlier protocols raise
+`UnsupportedFeatureException`, as Java does.

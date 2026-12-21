@@ -56,6 +56,18 @@ module Neo4j
       # fromString) — MRI has its own opaque Types::UUID with the same
       # from_string / to_s surface.
       UUID = Java::JavaUtil::UUID
+      # Bolt 6.0 VECTOR. The Java driver's types are the contract: Vector is
+      # its public supertype interface and the six subtypes are its concrete
+      # classes, so `Types::Float32Vector.new([0.1, 0.2])` builds the native
+      # object and a vector read from the server is that same class. MRI
+      # mirrors them with pure-Ruby classes of the same names.
+      Vector = Java::OrgNeo4jDriverTypes::Vector
+      Int8Vector = Java::OrgNeo4jDriverInternal::InternalInt8Vector
+      Int16Vector = Java::OrgNeo4jDriverInternal::InternalInt16Vector
+      Int32Vector = Java::OrgNeo4jDriverInternal::InternalInt32Vector
+      Int64Vector = Java::OrgNeo4jDriverInternal::InternalInt64Vector
+      Float32Vector = Java::OrgNeo4jDriverInternal::InternalFloat32Vector
+      Float64Vector = Java::OrgNeo4jDriverInternal::InternalFloat64Vector
     end
   end
 end
@@ -66,6 +78,8 @@ Java::OrgNeo4jDriver::BookmarkManagers.singleton_class.prepend Neo4j::Driver::Ex
 Java::OrgNeo4jDriver::ClientCertificates.singleton_class.prepend Neo4j::Driver::Ext::ClientCertificates
 Java::OrgNeo4jDriver::GraphDatabase.singleton_class.prepend Neo4j::Driver::Ext::GraphDatabase
 Java::OrgNeo4jDriver::Query.prepend Neo4j::Driver::Ext::Query
+Java::OrgNeo4jDriverTypes::Vector.include Neo4j::Driver::Ext::Vector
+Neo4j::Driver::Ext::Vector::LAYOUTS.each_key { it.extend Neo4j::Driver::Ext::Vector::ClassMethods }
 Java::OrgNeo4jDriverInternal::DelegatingTransactionContext.prepend Neo4j::Driver::Ext::Internal::AbstractQueryRunner
 Java::OrgNeo4jDriverInternal::DriverFactory.prepend Neo4j::Driver::Ext::Internal::DriverFactory
 Java::OrgNeo4jDriverInternal::EagerResultValue.prepend Neo4j::Driver::Ext::Internal::EagerResultValue

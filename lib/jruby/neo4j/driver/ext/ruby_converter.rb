@@ -37,6 +37,9 @@ module Neo4j
             # Bolt 6.1 UUID -> native java.util.UUID (Types::UUID on JRuby).
             # asObject would raise Uncoercible (UUID is not a string).
             as_uuid
+          when Java::OrgNeo4jDriverInternalTypes::TypeConstructor::VECTOR
+            # The native vector is the Ruby value (a Types::*Vector on JRuby).
+            as_vector
           else
             as_object
           end
