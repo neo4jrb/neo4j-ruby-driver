@@ -19,6 +19,10 @@ jobs:
   rspec:
     name: rspec (ruby ${{ matrix.ruby }}${{ matrix.force_mri && ' [mri flavor]' || '' }} / neo4j ${{ matrix.neo4j }})
     runs-on: ubuntu-latest
+    # A leg normally finishes in about 4 minutes. Cap it so a hung RSpec
+    # process (seen on the MRI-on-JRuby row) fails fast instead of holding
+    # a runner for the default 6-hour ceiling.
+    timeout-minutes: 30
     # JRuby rows are continue-on-error for now: native JRuby flavor has
     # no code yet (lib/jruby/ empty), and the MRI-on-JRuby include row
     # below is exercised here for the first time.
