@@ -1,0 +1,116 @@
+name: no-new-suppressions
+
+# Keep static-analysis honest: a PR may *remove* lint suppressions freely, but it
+# may not *add* them. Fix the underlying warning, or leave the violation honest
+# (reek and rubocop are advisory, not required gates). When a suppression is
+# genuinely justified, add the `allow-suppression` label to the PR to bypass this
+# (the `labeled`/`unlabeled` triggers re-run the guard when the label changes).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  no-new-suppressions:
+    name: no-new-suppressions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject newly added inline lint suppressions
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'allow-suppression') }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          # Only the lines this PR adds, relative to the merge base, across every
+          # file rubocop/reek inspect — including Ruby sources without a .rb suffix.
+          added() {
+            git diff "${BASE_SHA}...HEAD" -- \
+              '*.rb' '*.rake' '*.gemspec' '*Rakefile' '*Gemfile' \
+              | grep -E '^\+' | grep -vE '^\+\+\+' || true
+          }
+
+          # Match rubocop directives that disable a cop (disable/todo/push/pop/next),
+          # tolerating whitespace around the colon, plus reek's :reek: inline markers.
+          inline=$(added | grep -E 'rubocop[[:space:]]*:[[:space:]]*(disable|todo|push|pop|next)|:reek:' || true)
+          if [ -n "$inline" ]; then
+            echo "::error::This PR adds inline lint suppressions:"
+            printf '%s\n' "$inline"
+            echo ""
+            echo "Don't silence the warning — fix the code so it genuinely passes, or keep"
+            echo "the honest violation (reek/rubocop don't block merges here). If a"
+            echo "suppression is truly justified, add the 'allow-suppression' label."
+            exit 1
+          fi
+
+          echo "No new inline lint suppressions added. 👍"
+
+      - name: Reject newly added config exclusions
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'allow-suppression') }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          # Parse the config files and diff the actual exclusion entries, so the
+          # guard can't be dodged with an inline YAML array (Exclude: ['a', 'b'])
+          # and isn't tripped by reordering or reformatting existing entries.
+          ruby - <<'RUBY'
+          require 'yaml'
+
+          base  = ENV.fetch('BASE_SHA')
+          files = %w[.reek.yml .rubocop_todo.yml]
+
+          # Every string that lives under an `Exclude` / `exclude` / `exclude_paths`
+          # key, at any depth and in any YAML shape (block list or inline array).
+          def exclusions(node)
+            case node
+            when Hash
+              node.flat_map do |key, value|
+                if %w[exclude exclude_paths].include?(key.to_s.downcase)
+                  Array(value).map(&:to_s)
+                else
+                  exclusions(value)
+                end
+              end
+            when Array
+              node.flat_map { |item| exclusions(item) }
+            else
+              []
+            end
+          end
+
+          def load_entries(ref, path)
+            content = `git show #{ref}:#{path} 2>/dev/null`
+            return [] unless $?.success? && !content.empty?
+
+            exclusions(YAML.safe_load(content, permitted_classes: [Symbol], aliases: true) || {})
+          end
+
+          added = files.flat_map do |path|
+            before = load_entries(base, path).tally
+            after  = load_entries('HEAD', path).tally
+            after.flat_map do |entry, count|
+              extra = count - before.fetch(entry, 0)
+              extra.positive? ? Array.new(extra, "#{path}: #{entry}") : []
+            end
+          end
+
+          unless added.empty?
+            warn '::error::This PR adds exclusion entries to .reek.yml / .rubocop_todo.yml:'
+            added.each { |line| warn line }
+            warn ''
+            warn "Don't silence the warning — fix the code so it genuinely passes, or keep"
+            warn 'the honest violation (reek/rubocop don\'t block merges here). If a'
+            warn "suppression is truly justified, add the 'allow-suppression' label."
+            exit 1
+          end
+
+          puts 'No new config exclusions added. 👍'
+          RUBY
