@@ -744,7 +744,18 @@ module Neo4j
             # socket #stop_reader just closed; that would fan out a phantom error).
             advance unless @reader_stopped
           end
-        rescue StandardError => e
+        # Deliberately rescue Exception, not just StandardError. This is the reader
+        # thread's outermost boundary and its contract is that if it ever dies it
+        # MUST wake every waiter (see #fan_out) — a reader that dies silently leaves
+        # consumers parked on @inbox.pop / buffer.await / #wait_quiescent forever.
+        # On JRuby the socket layer can surface a raw Java-proxy exception (e.g.
+        # ClosedChannelException) that is NOT a Ruby StandardError, so a StandardError
+        # rescue would miss it and hang the whole connection. Handling it here (vs.
+        # an `ensure` that lets it propagate) also terminates the thread cleanly, so
+        # #stop_reader's `reader.join` on close doesn't re-raise it onto the closer.
+        # fan_out records the error as @broken_error; consumers re-raise it, so
+        # nothing is swallowed. (Honest Lint/RescueException — not suppressed.)
+        rescue Exception => e
           fan_out(e)
         end
 

@@ -346,3 +346,22 @@ and `Optimization:DeadConnectionDetection`.
 SimpleCov moves from 0.22 to 1.3. The 0.22 pin existed because 1.x failed to
 load on JRuby; 1.3.2 runs there, so the pin and the matching
 simplecov-cobertura 3.x hold are dropped.
+
+## 2026-12-31 — MRI reader thread rescues `Exception`, not `StandardError`
+
+`Bolt::Connection`'s dedicated reader is the sole socket reader; its contract is
+that if it ever dies it MUST wake every waiter via `#fan_out`, or consumers
+parked on `@inbox.pop` / `RecordBuffer#await` / `#wait_quiescent` hang forever.
+On JRuby the socket layer can surface a raw Java-proxy exception (e.g.
+`ClosedChannelException`) that is **not** a Ruby `StandardError`, so the old
+`rescue StandardError` in `reader_loop` would miss it: the reader died silently
+and the whole connection deadlocked. This is the most likely cause of the
+intermittent 30-minute hang on the mri-on-jruby rspec integration leg (it stalls
+at the first streaming round-trip, `before(:suite)` clean). So `reader_loop` now
+`rescue Exception`s — handling it (not an `ensure` that re-raises) so the thread
+also terminates cleanly and `#stop_reader`'s `reader.join` on close doesn't
+re-raise onto the closer. The error is still fanned out (consumers re-raise it),
+so nothing is swallowed. The deliberate `Lint/RescueException` is left honest,
+not suppressed. The Ruby-level synchronization itself was audited and is correct
+(predicate-guarded CV waits; acyclic lock order), so this is the boundary fix,
+not a lock change.
