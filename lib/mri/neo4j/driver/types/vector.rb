@@ -18,6 +18,9 @@ module Neo4j
       # vector read from the server goes back out bit-exactly — including NaN
       # payloads, which a float32 -> Float -> float32 trip would not preserve.
       class Vector
+        # JRuby reads a nil element as the Java primitive default.
+        NIL_AS_ZERO = { nil => 0 }.freeze
+
         attr_reader :data
 
         # Builds a vector from its raw big-endian element encoding, e.g. the
@@ -28,7 +31,7 @@ module Neo4j
         # primitive array behind the same class there: nil reads as zero, and
         # each subtype's `coerce` rounds, truncates or rejects the rest.
         def initialize(elements)
-          assign(elements.map { coerce(it.nil? ? 0 : it) }.pack("#{self.class::DIRECTIVE}*"))
+          assign(elements.map { coerce(NIL_AS_ZERO.fetch(it, it)) }.pack("#{self.class::DIRECTIVE}*"))
         end
 
         def length = data.bytesize / self.class::WIDTH
