@@ -28,10 +28,10 @@ module Neo4j
         def self.from_bytes(data) = allocate.tap { it.send(:assign, data.b) }
 
         # Elements convert as JRuby converts a Ruby Array into the Java
-        # primitive array behind the same class there: nil reads as zero, and
-        # each subtype's `coerce` rounds, truncates or rejects the rest.
+        # primitive array behind the same class there: each subtype's `coerce`
+        # rounds, truncates or rejects them, and nil reads as zero.
         def initialize(elements)
-          assign(elements.map { coerce(NIL_AS_ZERO.fetch(it, it)) }.pack("#{self.class::DIRECTIVE}*"))
+          assign(coerce(elements).pack("#{self.class::DIRECTIVE}*"))
         end
 
         def length = data.bytesize / self.class::WIDTH
@@ -60,6 +60,14 @@ module Neo4j
         end
 
         def rendered_elements = to_array
+
+        # What an element that is not a number converts to: zero for nil, a
+        # TypeError for anything else.
+        def default_for(element)
+          NIL_AS_ZERO.fetch(element) do
+            raise TypeError, "cannot convert instance of #{element.class} to #{self.class::JAVA_TYPE}"
+          end
+        end
       end
     end
   end

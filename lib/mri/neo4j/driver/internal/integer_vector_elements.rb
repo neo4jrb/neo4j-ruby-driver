@@ -11,14 +11,12 @@ module Neo4j
       module IntegerVectorElements
         private
 
-        def coerce(element)
-          integer = Integer.try_convert(element)
-          return integer if integer && element_range.cover?(integer)
-
-          java_type = self.class::JAVA_TYPE
-          raise TypeError, "cannot convert instance of #{element.class} to #{java_type}" unless integer
-
-          raise RangeError, "too big for #{java_type}: #{element}"
+        def coerce(elements)
+          range = element_range
+          elements.map do |element|
+            integer = Integer.try_convert(element) || default_for(element)
+            range.cover?(integer) ? integer : raise(RangeError, "too big for #{self.class::JAVA_TYPE}: #{element}")
+          end
         end
 
         def element_range

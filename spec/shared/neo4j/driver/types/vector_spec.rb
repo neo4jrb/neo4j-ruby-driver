@@ -146,6 +146,15 @@ RSpec.describe Neo4j::Driver::Types::Vector do
       )
     end
 
+    # A power of two has an uneven rounding interval; Java prints the shortest
+    # decimal inside it, which is not always the value rounded to that length.
+    it 'renders powers of two as the Java driver does' do
+      expect(types::Float32Vector.new([2.0**-96, -(2.0**87), 2.0**-149, 0.5]).to_s)
+        .to eq('vector([1.2621775E-29, -1.5474251E26, 1.4E-45, 0.5], 4, FLOAT32 NOT NULL)')
+      expect(types::Float64Vector.new([2.0**-1017, 2.0**-10]).to_s)
+        .to eq('vector([7.120236347223045E-307, 9.765625E-4], 2, FLOAT NOT NULL)')
+    end
+
     it 'renders NaN and the infinities by name' do
       expect(types::Float64Vector.new([Float::NAN, Float::INFINITY, -Float::INFINITY]).to_s)
         .to eq('vector([NaN, Infinity, -Infinity], 3, FLOAT NOT NULL)')

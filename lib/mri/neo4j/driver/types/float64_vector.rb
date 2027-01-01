@@ -12,8 +12,8 @@ module Neo4j
         NEO4J_TYPE = 'FLOAT'
         JAVA_TYPE = 'double'
 
-        # A Ruby Float is already a float64.
-        def self.narrow(float) = float
+        # A Ruby Float is already a float64, so it prints with float64 digits.
+        def self.shortest(float) = float
       end
     end
   end
