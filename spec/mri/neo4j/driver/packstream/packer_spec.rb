@@ -3,7 +3,7 @@
 RSpec.describe Neo4j::Driver::PackStream::Packer do
   next unless Neo4j::Driver::Loader.mri?
 
-  # Protocol is only consulted for UUIDs; datetimes don't need it.
+  # Protocol is only consulted for UUIDs and vectors; datetimes don't need it.
   let(:packer) { described_class.new(nil) }
   # A Time that carries a `time_zone`, like ActiveSupport::TimeWithZone does.
   let(:zoned_time_class) { Class.new(Time) { attr_accessor :time_zone } }
@@ -46,6 +46,37 @@ RSpec.describe Neo4j::Driver::PackStream::Packer do
 
       expect(bytes.getbyte(1)).to eq(0x46)
       expect(bytes).not_to include('+07:00')
+    end
+  end
+
+  describe 'Vector' do
+    let(:vector) { Neo4j::Driver::Types::Int16Vector.new([1, -2]) }
+
+    def packed_with(protocol_class, value)
+      described_class.new(protocol_class.new(nil, nil)).pack(value).bytes
+    end
+
+    it 'packs a Bolt 6.0 VECTOR struct: element-type marker and big-endian bytes, both as BYTES' do
+      expect(packed_with(Neo4j::Driver::Bolt::Protocol::V6, vector))
+        .to eq("\xB2\x56\xCC\x01\xC9\xCC\x04\x00\x01\xFF\xFE".b)
+    end
+
+    it 'uses the element-type marker of each element type' do
+      types = Neo4j::Driver::Types
+      markers = {
+        types::Int8Vector => 0xC8, types::Int16Vector => 0xC9, types::Int32Vector => 0xCA,
+        types::Int64Vector => 0xCB, types::Float32Vector => 0xC6, types::Float64Vector => 0xC1
+      }
+
+      packed = markers.to_h { |type, _| [type, packed_with(Neo4j::Driver::Bolt::Protocol::V61, type.new([])).getbyte(4)] }
+
+      expect(packed).to eq(markers)
+    end
+
+    it 'rejects a vector before Bolt 6.0' do
+      expect { packed_with(Neo4j::Driver::Bolt::Protocol::V58, vector) }
+        .to raise_error(Neo4j::Driver::Exceptions::UnsupportedFeatureException,
+                        'Vector type is not supported by this Bolt protocol version')
     end
   end
 end

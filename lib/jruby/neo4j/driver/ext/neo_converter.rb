@@ -42,7 +42,8 @@ module Neo4j
             Java::JavaTime::LocalDate.of(object.year, object.month, object.day)
           when Symbol
             object.to_s
-          when nil, true, false, Integer, Float
+          when nil, true, false, Integer, Float,
+               Types::Vector # native org.neo4j.driver.types.Vector; Values.value accepts it
             object
           else
             raise Exceptions::ClientException.unable_to_convert(object) unless skip_unknown
