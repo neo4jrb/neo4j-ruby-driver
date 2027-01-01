@@ -19,10 +19,10 @@ jobs:
   rspec:
     name: rspec (ruby ${{ matrix.ruby }}${{ matrix.force_mri && ' [mri flavor]' || '' }} / neo4j ${{ matrix.neo4j }})
     runs-on: ubuntu-latest
-    # A leg normally finishes in about 4 minutes. Cap it so a hung RSpec
-    # process (seen on the MRI-on-JRuby row) fails fast instead of holding
-    # a runner for the default 6-hour ceiling.
-    timeout-minutes: 30
+    # DIAGNOSTIC (throwaway branch): shortened from 30 so a hung leg surfaces
+    # its trace faster. The hang hits within the first minute or two, and a
+    # healthy mri-on-jruby run finishes in ~3 min.
+    timeout-minutes: 12
     # JRuby rows are continue-on-error for now: native JRuby flavor has
     # no code yet (lib/jruby/ empty), and the MRI-on-JRuby include row
     # below is exercised here for the first time.
@@ -31,24 +31,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby:
-          - "3.4"
-          - "4.0"
-          - "jruby-10.1.3.1"
-        neo4j:
-          - "4.4.48"
-          - "5.26.35"
-          - "2026.11.0"
-        # Default value so the `include` below adds a new row rather
-        # than merging into existing combinations (GH Actions semantics).
-        force_mri: [false]
-        include:
-          # MRI flavor on JRuby — exercises the cross-flavor path via
-          # NEO4J_DRIVER_FORCE_MRI=1 (the Gemfile's `gemspec name:` flip).
-          # Single Neo4j version to keep CI minutes reasonable.
-          - ruby: "jruby-10.1.3.1"
-            neo4j: "2026.11.0"
-            force_mri: true
+        # DIAGNOSTIC (throwaway branch): run ONLY the mri-on-jruby leg, three
+        # times, to localize the intermittent mid-suite hang despite its
+        # flakiness. TRACE_EXAMPLES (set in env below for force_mri) prints each
+        # example, so the last "START" with no matching "DONE" names the stuck
+        # example. Revert this whole block before any real merge.
+        attempt: [1, 2, 3]
+        ruby: ["jruby-10.1.3.1"]
+        neo4j: ["2026.11.0"]
+        force_mri: [true]
 
     services:
       neo4j:
@@ -85,6 +76,10 @@ jobs:
       # Empty string when force_mri is false; '1' on the include row.
       # The Gemfile checks this and pins to the MRI gemspec when set.
       NEO4J_DRIVER_FORCE_MRI: ${{ matrix.force_mri && '1' || '' }}
+      # DIAGNOSTIC (throwaway branch): enable per-example stderr tracing on the
+      # mri-on-jruby leg only, to localize the mid-suite hang. Remove with the
+      # matrix block above before any real merge.
+      TRACE_EXAMPLES: ${{ matrix.force_mri && '1' || '' }}
       # Serialise gem installs. setup-ruby's `bundler-cache: true` runs
       # `bundle install --jobs 4` by default; on JRuby the parallel
       # workers race on the jar-dependencies post_install hook for the

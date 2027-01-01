@@ -67,7 +67,18 @@ RSpec.configure do |config|
   config.before(:suite, &:clean)
   config.after(:suite) { driver.close }
   config.threadsafe = false
-  config.around { |example| cleaning(&example.method(:run)) }
+  # Diagnostic (opt-in via TRACE_EXAMPLES): print each example's description to
+  # $stderr — sync'd, so it flushes immediately — right before it runs and again
+  # when it finishes. Used to localize the intermittent mri-on-jruby mid-suite
+  # hang: on a hang the final "START …" line with no matching "DONE …" names the
+  # stuck example. No-op (empty env) on every normal leg.
+  trace_examples = !ENV['TRACE_EXAMPLES'].to_s.empty?
+  $stderr.sync = true if trace_examples
+  config.around do |example|
+    warn ">> START #{example.full_description}" if trace_examples
+    cleaning(&example.method(:run))
+    warn "<< DONE  #{example.full_description}" if trace_examples
+  end
 
   config.filter_run_excluding auth: :none
   config.filter_run_excluding version: method(:not_version?)
